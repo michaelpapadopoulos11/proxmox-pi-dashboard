@@ -1,0 +1,16 @@
+{
+  "host": "pve-node-01",
+  "updated": "14:20:46",
+  "cpu_pct": "3.4",
+  "ram_pct": "38.6",
+  "guests": [
+    {"id": 101, "name": "nas-vm", "type": "vm", "status": "running", "bridges": "vmbr1", "ip": "192.168.10.10", "cpu_pct": "0.0", "ram_pct": "14.2"},
+    {"id": 102, "name": "media-vm", "type": "vm", "status": "running", "bridges": "vmbr1", "ip": "192.168.10.20", "cpu_pct": "0.0", "ram_pct": "47.6"},
+    {"id": 103, "name": "lab-server-vm", "type": "vm", "status": "stopped", "bridges": "vmbr3", "ip": "192.168.30.10", "cpu_pct": "0.0", "ram_pct": "0.0"},
+    {"id": 104, "name": "lab-client-vm", "type": "vm", "status": "stopped", "bridges": "vmbr3", "ip": "", "cpu_pct": "0.0", "ram_pct": "0.0"},
+    {"id": 105, "name": "firewall-vm", "type": "vm", "status": "running", "bridges": "vmbr0,vmbr1,vmbr2,vmbr3", "ip": "192.168.1.1", "cpu_pct": "0.0", "ram_pct": "100.4"},
+    {"id": 201, "name": "dashboard-ct", "type": "lxc", "status": "running", "bridges": "vmbr1", "ip": "192.168.10.50", "cpu_pct": "0.0", "ram_pct": "40.2"},
+    {"id": 202, "name": "web-proxy-ct", "type": "lxc", "status": "running", "bridges": "vmbr1", "ip": "192.168.10.70", "cpu_pct": "0.0", "ram_pct": "18.5"},
+    {"id": 203, "name": "game-server-ct", "type": "lxc", "status": "stopped", "bridges": "vmbr2", "ip": "192.168.20.10", "cpu_pct": "0.0", "ram_pct": "0.0"}
+  ]
+}

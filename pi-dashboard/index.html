@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1" />
+  <title>pi dashboard</title>
+  <link rel="icon" type="image/png" href="./images/pi-favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@500;600;700&family=PT+Mono&family=Roboto:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --card-bg: rgba(20, 23, 25, 0.78);
+      --card-bg-stopped: rgba(11, 13, 15, 0.86);
+      --border: rgba(255, 255, 255, 0.15);
+      --border-stopped: rgba(152, 216, 78, 0.14);
+      --bar-bg: #050607;
+      --text-main: #e8ecea;
+      --text-lime: #98d84e;
+      --text-lime-dim: rgba(152, 216, 78, 0.22);
+      --text-muted: #9ca3af;
+      --text-standby: #646c75;
+      --dot-up: #22c55e;
+      --dot-off: #f43f5e;
+
+      --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+      --font-heading: "Inconsolata", "Georgia", sans-serif;
+      --font-body: "Roboto", serif;
+      --font-mono: "PT Mono", ui-monospace, Menlo, Monaco, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 1280px;
+      height: 400px;
+      overflow: hidden;
+      font-family: var(--font-body);
+      color: var(--text-main);
+      background: #141718;
+    }
+
+    body {
+      display: grid;
+      grid-template-rows: 18px 1fr 18px;
+      background-image:
+        linear-gradient(rgba(16, 18, 20, 0.12), rgba(16, 18, 20, 0.20)),
+        url("https://i.pinimg.com/1200x/41/ca/2b/41ca2b675e45bb084cd1bd44c1ca7981.jpg");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    .edge-bar {
+      width: 100%;
+      height: 18px;
+      background: var(--bar-bg);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      z-index: 2;
+    }
+
+    .edge-bar.top {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .edge-bar.bottom {
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 10px;
+      color: #7c8590;
+    }
+
+    .edge-bar .lime {
+      color: var(--text-lime);
+    }
+
+    .toast-stack {
+      position: fixed;
+      top: 200px;
+      left: 640px;
+      transform: translate(-50%, -50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      cursor: pointer;
+      width: 460px;
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 4px;
+      border: none;
+      box-shadow: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1;
+      color: #ffffff;
+      opacity: 0;
+      transition: opacity 0.15s linear;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .toast.ok {
+      background: #16a34a;
+    }
+
+    .toast.warn {
+      background: #dc2626;
+    }
+
+    .toast.info {
+      background: #374151;
+    }
+
+    .board-wrap {
+      padding: 9px 14px;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: 1fr;
+    }
+
+    .board {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 350px repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .hero {
+      grid-column: 1;
+      grid-row: 1 / 3;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      min-height: 0;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--text-muted);
+    }
+
+    .dot.up {
+      background: var(--dot-up);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
+    }
+
+    .dot.off {
+      background: var(--dot-off);
+      opacity: 0.6;
+    }
+
+    .hero-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .hero-logo {
+      width: 92px;
+      height: 92px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+    }
+
+    .hero-badge-fallback {
+      width: 72px;
+      height: 72px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-heading);
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text-lime);
+    }
+
+    .hero-heading-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .hero-title {
+      font-family: var(--font-heading);
+      font-size: 25px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .hero-stats {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1px 1fr;
+      align-items: center;
+      gap: 12px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .stat-divider {
+      height: 30px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .stat-item {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.4px;
+      text-align: left;
+    }
+
+    .stat-item strong {
+      font-family: var(--font-heading);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .tile {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      text-align: center;
+      min-width: 0;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+      transition: border-color 0.24s var(--ease-smooth), background-color 0.24s var(--ease-smooth), box-shadow 0.24s var(--ease-smooth);
+    }
+
+    .tile:hover {
+      border-color: rgba(152, 216, 78, 0.42);
+      box-shadow:
+        0 0 12px rgba(152, 216, 78, 0.16),
+        inset 0 0 10px rgba(152, 216, 78, 0.06),
+        0 8px 22px rgba(0, 0, 0, 0.38);
+    }
+
+    .tile.selected {
+      border-color: rgba(152, 216, 78, 0.62);
+      box-shadow:
+        0 0 16px rgba(152, 216, 78, 0.25),
+        inset 0 0 14px rgba(152, 216, 78, 0.09),
+        0 8px 22px rgba(0, 0, 0, 0.42);
+    }
+
+    .tile.stopped {
+      background: var(--card-bg-stopped);
+      border: 1px solid var(--border-stopped);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .tile.stopped:hover {
+      border-color: rgba(152, 216, 78, 0.32);
+      box-shadow:
+        0 0 10px rgba(152, 216, 78, 0.12),
+        inset 0 0 8px rgba(152, 216, 78, 0.04),
+        0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .tile.stopped.selected {
+      border-color: rgba(152, 216, 78, 0.48);
+      box-shadow:
+        0 0 14px rgba(152, 216, 78, 0.19),
+        inset 0 0 11px rgba(152, 216, 78, 0.07),
+        0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .tile-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .tile-name {
+      font-family: var(--font-heading);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.1;
+      transition: color 0.24s var(--ease-smooth);
+    }
+
+    .tile.stopped .tile-name {
+      color: var(--text-standby);
+      font-weight: 600;
+      border-bottom: 1px solid var(--text-lime-dim);
+      padding-bottom: 2px;
+    }
+
+    .tile-sub {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .tile.stopped .tile-sub {
+      color: var(--text-standby);
+      opacity: 0.8;
+    }
+
+    .tile-body {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      padding: 0 2px;
+      transition: gap 0.28s var(--ease-smooth), padding 0.28s var(--ease-smooth);
+    }
+
+    .tile.selected .tile-body {
+      gap: 11px;
+      padding: 0 4px;
+    }
+
+    .center-logo {
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: width 0.28s var(--ease-smooth), height 0.28s var(--ease-smooth);
+    }
+
+    .tile.selected .center-logo {
+      width: 40px;
+      height: 40px;
+    }
+
+    .center-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+      transition: filter 0.24s var(--ease-smooth);
+    }
+
+    .tile.stopped .center-logo img {
+      filter: grayscale(100%) brightness(0.45) contrast(1.05) opacity(0.35);
+    }
+
+    .logo-fallback {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-lime);
+    }
+
+    .tile.stopped .logo-fallback {
+      color: var(--text-standby);
+      opacity: 0.6;
+    }
+
+    .tile-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-lime);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .tile.stopped .tile-meta {
+      color: var(--text-standby);
+    }
+
+    .tile-usage {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      max-width: 0;
+      flex: 0 0 0px;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+      transform: translateX(8px);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      line-height: 1.15;
+      color: var(--text-main);
+      transition:
+        flex-basis 0.28s var(--ease-smooth),
+        max-width 0.28s var(--ease-smooth),
+        opacity 0.2s var(--ease-smooth),
+        transform 0.28s var(--ease-smooth);
+    }
+
+    .tile.selected .tile-usage {
+      flex: 1 1 0;
+      max-width: 165px;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+
+    .tile-bridges {
+      width: 100%;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 9px;
+      color: var(--text-lime);
+      text-align: left;
+      padding-top: 1px;
+    }
+
+    .tile.stopped .tile-bridges {
+      color: var(--text-standby);
+    }
+
+    .tile-usage-col {
+      width: 100%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tile-usage-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .tile-usage-label strong {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .meter-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: #22c55e;
+      transition: width 0.35s var(--ease-smooth), background-color 0.25s ease;
+    }
+
+    .meter-fill.tier-low {
+      background: #22c55e;
+    }
+
+    .meter-fill.tier-mid {
+      background: #eab308;
+    }
+
+    .meter-fill.tier-high {
+      background: #f43f5e;
+    }
+
+    .tile.stopped .meter-fill {
+      background: var(--text-standby);
+      opacity: 0.45;
+    }
+
+    .tile.stopped .tile-usage-label strong {
+      color: var(--text-standby);
+    }
+  </style>
+</head>
+<body>
+  <header class="edge-bar top">
+    <span id="top-clock" class="lime">--:--:--</span>
+    <span id="top-right" class="lime">0/8 UP</span>
+  </header>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <div class="board-wrap">
+    <main class="board" id="board"></main>
+  </div>
+
+  <footer class="edge-bar bottom">
+    <span id="bottom-left">JSON UPDATED: --:--:--</span>
+  </footer>
+
+  <script>
+    const DATA_URL = './rex-proxmox.json';
+    const LOGO_DIR = './images/service%20logos';
+    const TOAST_DURATION_MS = 6000;
+
+    // Set to true if you want to display guest IP addresses and bridge names on screen
+    const SHOW_IPS = false;
+    const SHOW_BRIDGES = false;
+
+    const HOST_LOGO_CANDIDATES = [
+      `${LOGO_DIR}/proxmox-logo.png`,
+      `${LOGO_DIR}/proxmox-logo.svg`,
+      `${LOGO_DIR}/proxmox-logo.webp`
+    ];
+
+    const GUEST_META = {
+      101: { name: 'service-1', sub: 'Service', logo: `${LOGO_DIR}/service-1.png` },
+      102: { name: 'service-2', sub: 'Service', logo: `${LOGO_DIR}/service-2.png` },
+      103: { name: 'service-3', sub: 'Service', logo: `${LOGO_DIR}/service-3.png` },
+      104: { name: 'service-4', sub: 'Service', logo: `${LOGO_DIR}/service-4.png` },
+      105: { name: 'service-5', sub: 'Service', logo: `${LOGO_DIR}/service-5.png` },
+      106: { name: 'service-6', sub: 'Service', logo: `${LOGO_DIR}/service-6.png` },
+      107: { name: 'service-7', sub: 'Service', logo: `${LOGO_DIR}/service-7.png` },
+      108: { name: 'service-8', sub: 'Service', logo: `${LOGO_DIR}/service-8.png` }
+    };
+
+    const NAME_LOGOS = {};
+
+    const selectedGuestIds = new Set();
+    const prevGuestStatus = new Map();
+    let hasLoadedOnce = false;
+
+    function showToast(text, tone = 'info') {
+      const stack = document.getElementById('toast-stack');
+      if (!stack) return;
+
+      const toast = document.createElement('div');
+      toast.className = `toast ${tone}`;
+      toast.textContent = text;
+
+      stack.appendChild(toast);
+
+      const dismiss = () => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 160);
+      };
+
+      toast.addEventListener('click', dismiss);
+      requestAnimationFrame(() => toast.classList.add('show'));
+      setTimeout(dismiss, TOAST_DURATION_MS);
+    }
+
+    function formatGuestLabel(guest) {
+      const kind = guest.type === 'lxc' ? 'CT' : 'VM';
+      const byId = GUEST_META[guest.id] || {};
+      const name = (guest.name || byId.name || '').trim();
+      return name ? `${kind} ${guest.id} (${name})` : `${kind} ${guest.id}`;
+    }
+
+    function handleGuestStateMessage(guest, prevStatus, currStatus) {
+      const label = formatGuestLabel(guest);
+      if (currStatus === 'stopped') {
+        showToast(`${label} has been shut down`, 'warn');
+      } else if (currStatus === 'running') {
+        showToast(`${label} is now online`, 'ok');
+      } else {
+        showToast(`${label} changed from ${prevStatus} to ${currStatus}`, 'info');
+      }
+    }
+
+    function checkStatusChanges(guests) {
+      if (!hasLoadedOnce) {
+        guests.forEach(g => prevGuestStatus.set(String(g.id), g.status));
+        hasLoadedOnce = true;
+        return;
+      }
+
+      for (const g of guests) {
+        const idKey = String(g.id);
+        const prev = prevGuestStatus.get(idKey);
+        const curr = g.status;
+        if (prev && curr && prev !== curr) {
+          handleGuestStateMessage(g, prev, curr);
+        }
+        prevGuestStatus.set(idKey, curr);
+      }
+    }
+
+    function format12HourTime(dateObj) {
+      const pad = n => String(n).padStart(2, '0');
+      const hours12 = dateObj.getHours() % 12 || 12;
+      return `${pad(hours12)}:${pad(dateObj.getMinutes())}:${pad(dateObj.getSeconds())}`;
+    }
+
+    function formatDateTime(dateObj) {
+      const pad = n => String(n).padStart(2, '0');
+      const dateStr = `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}`;
+      return `${dateStr}  ${format12HourTime(dateObj)}`;
+    }
+
+    function formatUpdatedTimeOnly(rawVal) {
+      if (rawVal === undefined || rawVal === null) return '—';
+      const str = String(rawVal).trim();
+      if (!str || str === '—') return '—';
+
+      let parsed = new Date(str);
+      if (Number.isNaN(parsed.getTime()) && /^\d{4}-\d{2}-\d{2}\s+\d{1,2}:\d{2}(?::\d{2})?$/.test(str)) {
+        parsed = new Date(str.replace(' ', 'T'));
+      }
+      if (!Number.isNaN(parsed.getTime())) {
+        return format12HourTime(parsed);
+      }
+
+      const timeMatch = str.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM))?/i);
+      if (timeMatch) {
+        const pad = n => String(n).padStart(2, '0');
+        let h = Number(timeMatch[1]);
+        const m = Number(timeMatch[2]);
+        const s = Number(timeMatch[3] || 0);
+        const mer = (timeMatch[4] || '').toUpperCase();
+        if (mer === 'PM' && h < 12) h += 12;
+        if (mer === 'AM' && h === 12) h = 0;
+        if (mer) {
+          return `${pad(h % 12 || 12)}:${pad(m)}:${pad(s)}`;
+        }
+        const now = new Date();
+        const todayObj = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, s);
+        return format12HourTime(todayObj);
+      }
+
+      return str;
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const el = document.getElementById('top-clock');
+      if (el) el.textContent = formatDateTime(now);
+    }
+
+    function parsePctNum(val) {
+      if (val === undefined || val === null || val === '') return null;
+      const num = Number(String(val).replace('%', '').trim());
+      return Number.isFinite(num) ? Math.max(0, Math.min(100, num)) : null;
+    }
+
+    function formatPct(val) {
+      const num = parsePctNum(val);
+      return num === null ? '—' : `${num.toFixed(1)}%`;
+    }
+
+    function getMeterTier(pct) {
+      if (pct === null || pct < 60) return 'tier-low';
+      if (pct < 90) return 'tier-mid';
+      return 'tier-high';
+    }
+
+    function getMeterState(label, rawVal, isStopped = false) {
+      const pct = isStopped ? 0 : parsePctNum(rawVal);
+      const text = isStopped ? '0.0%' : formatPct(rawVal);
+      const tier = isStopped ? 'tier-low' : getMeterTier(pct);
+      const widthPct = pct === null ? 0 : pct;
+      return { label, text, tier, widthPct };
+    }
+
+    function renderMeter(label, rawVal, isStopped = false) {
+      const { text, tier, widthPct } = getMeterState(label, rawVal, isStopped);
+      return `
+        <div class="tile-usage-col" data-metric="${label.toLowerCase()}">
+          <div class="tile-usage-label">
+            <span>${label}</span>
+            <strong class="metric-val">${text}</strong>
+          </div>
+          <div class="meter-bar">
+            <div class="meter-fill ${tier}" style="width: ${widthPct}%;"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function applyMeterState(colEl, label, rawVal, isStopped = false) {
+      if (!colEl) return;
+      const { text, tier, widthPct } = getMeterState(label, rawVal, isStopped);
+      const valEl = colEl.querySelector('.metric-val');
+      const fillEl = colEl.querySelector('.meter-fill');
+      if (valEl) valEl.textContent = text;
+      if (fillEl) {
+        fillEl.className = `meter-fill ${tier}`;
+        fillEl.style.width = `${widthPct}%`;
+      }
+    }
+
+    function getBridgeList(bridgesVal) {
+      if (!bridgesVal) return [];
+      if (Array.isArray(bridgesVal)) {
+        return bridgesVal.map(b => String(b).trim()).filter(Boolean);
+      }
+      return String(bridgesVal)
+        .split(',')
+        .map(b => b.trim())
+        .filter(Boolean);
+    }
+
+    function formatBridgeList(bridgesVal) {
+      if (!SHOW_BRIDGES) {
+        const list = getBridgeList(bridgesVal);
+        return list.length ? '(virtual bridge)' : '—';
+      }
+      const list = getBridgeList(bridgesVal);
+      return list.length ? list.join(',') : '—';
+    }
+
+    function getPrimaryBridgeSortKey(guest) {
+      const list = getBridgeList(guest.bridges);
+      if (!list.length) return 'zzz_none';
+      const first = list[0].toLowerCase();
+      const match = first.match(/^([a-z_-]+?)(\d+)$/);
+      if (match) {
+        return `${match[1]}_${String(Number(match[2])).padStart(4, '0')}`;
+      }
+      return first;
+    }
+
+    function getGuestDisplay(guest) {
+      const byId = GUEST_META[guest.id] || {};
+      const cleanName = (guest.name || '').trim();
+      const title = cleanName || byId.name || `guest-${guest.id}`;
+      const kindLabel = guest.type === 'lxc' ? 'CT' : 'VM';
+      const isRunning = guest.status === 'running';
+      const ipDisplay = SHOW_IPS && guest.ip ? guest.ip : '(ip address)';
+      const subText = isRunning
+        ? (guest.ip ? ipDisplay : (byId.sub || `${kindLabel} ${guest.id}`))
+        : 'standby';
+      const metaLine = `${kindLabel} ${guest.id} · ${isRunning ? (byId.sub || 'online') : 'offline'}`;
+      const bridgesText = formatBridgeList(guest.bridges);
+      const logoSrc = byId.logo || NAME_LOGOS[cleanName.toLowerCase()] || '';
+      return { title, subText, metaLine, bridgesText, logoSrc };
+    }
+
+    function renderTile(g, styleAttr = '') {
+      const isRunning = g.status === 'running';
+      const isSelected = selectedGuestIds.has(String(g.id));
+      const { title, subText, metaLine, bridgesText, logoSrc } = getGuestDisplay(g);
+      const logoContent = logoSrc
+        ? `<img src="${logoSrc}" alt="${title}" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className:'logo-fallback', textContent:'${g.id}'}))" />`
+        : `<span class="logo-fallback">${g.id}</span>`;
+
+      const classes = [
+        'tile',
+        isRunning ? 'running' : 'stopped',
+        isSelected ? 'selected' : ''
+      ].filter(Boolean).join(' ');
+
+      return `
+        <article class="${classes}" data-guest-id="${g.id}" ${styleAttr}>
+          <div class="tile-header">
+            <span class="dot ${isRunning ? 'up' : 'off'}"></span>
+            <div class="tile-name" title="${title}">${title}</div>
+          </div>
+          <div class="tile-sub" title="${subText}">${subText}</div>
+          <div class="tile-body">
+            <div class="center-logo">${logoContent}</div>
+            <div class="tile-usage">
+              ${renderMeter('CPU', g.cpu_pct ?? g.cpu, !isRunning)}
+              ${renderMeter('RAM', g.ram_pct ?? g.ram ?? g.mem_pct, !isRunning)}
+              <div class="tile-bridges" title="Bridges: ${bridgesText}">BR: ${bridgesText}</div>
+            </div>
+          </div>
+          <div class="tile-meta" title="${metaLine}">${metaLine}</div>
+        </article>
+      `;
+    }
+
+    function updateTileInPlace(tileEl, g, gridCol, gridRow) {
+      const isRunning = g.status === 'running';
+      const isSelected = selectedGuestIds.has(String(g.id));
+      const { title, subText, metaLine, bridgesText } = getGuestDisplay(g);
+
+      tileEl.style.gridColumn = String(gridCol);
+      tileEl.style.gridRow = String(gridRow);
+
+      tileEl.classList.toggle('running', isRunning);
+      tileEl.classList.toggle('stopped', !isRunning);
+      tileEl.classList.toggle('selected', isSelected);
+
+      const dotEl = tileEl.querySelector('.tile-header .dot');
+      if (dotEl) {
+        dotEl.className = `dot ${isRunning ? 'up' : 'off'}`;
+      }
+
+      const nameEl = tileEl.querySelector('.tile-name');
+      if (nameEl) {
+        nameEl.textContent = title;
+        nameEl.title = title;
+      }
+
+      const subEl = tileEl.querySelector('.tile-sub');
+      if (subEl) {
+        subEl.textContent = subText;
+        subEl.title = subText;
+      }
+
+      const metaEl = tileEl.querySelector('.tile-meta');
+      if (metaEl) {
+        metaEl.textContent = metaLine;
+        metaEl.title = metaLine;
+      }
+
+      const bridgesEl = tileEl.querySelector('.tile-bridges');
+      if (bridgesEl) {
+        bridgesEl.textContent = `BR: ${bridgesText}`;
+        bridgesEl.title = `Bridges: ${bridgesText}`;
+      }
+
+      applyMeterState(tileEl.querySelector('[data-metric="cpu"]'), 'CPU', g.cpu_pct ?? g.cpu, !isRunning);
+      applyMeterState(tileEl.querySelector('[data-metric="ram"]'), 'RAM', g.ram_pct ?? g.ram ?? g.mem_pct, !isRunning);
+    }
+
+    document.getElementById('board').addEventListener('click', (e) => {
+      const tile = e.target.closest('.tile[data-guest-id]');
+      if (!tile) return;
+
+      const clickedId = String(tile.getAttribute('data-guest-id'));
+      if (selectedGuestIds.has(clickedId)) {
+        selectedGuestIds.delete(clickedId);
+        tile.classList.remove('selected');
+      } else {
+        selectedGuestIds.add(clickedId);
+        tile.classList.add('selected');
+      }
+    });
+
+    function buildHeroHtml(hostName, cpuRaw, ramRaw) {
+      return `
+        <section class="hero">
+          <div class="hero-center">
+            <div class="hero-logo">
+              <img
+                src="${HOST_LOGO_CANDIDATES[0]}"
+                alt="${hostName}"
+                onerror="this.replaceWith(Object.assign(document.createElement('div'), {className:'hero-badge-fallback', textContent:'PVE'}))"
+              />
+            </div>
+            <div class="hero-heading-row">
+              <span class="dot up"></span>
+              <div class="hero-title">${hostName}</div>
+            </div>
+          </div>
+          <div class="hero-stats">
+            <div class="stat-item" data-hero-metric="cpu">${renderMeter('CPU', cpuRaw)}</div>
+            <span class="stat-divider"></span>
+            <div class="stat-item" data-hero-metric="ram">${renderMeter('RAM', ramRaw)}</div>
+          </div>
+        </section>
+      `;
+    }
+
+    async function updateUI() {
+      const boardEl = document.getElementById('board');
+      try {
+        const res = await fetch(DATA_URL, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        const hostName = data.host || 'pve-node-01';
+        const updatedText = formatUpdatedTimeOnly(data.updated);
+        const allGuests = data.guests || [];
+        checkStatusChanges(allGuests);
+
+        const runningCount = allGuests.filter(g => g.status === 'running').length;
+
+        const ordered = [...allGuests].sort(
+          (a, b) =>
+            getPrimaryBridgeSortKey(a).localeCompare(getPrimaryBridgeSortKey(b)) ||
+            (Number(a.id) || 0) - (Number(b.id) || 0)
+        );
+
+        const positioned = [
+          ...ordered.slice(0, 4).map((g, idx) => ({ g, col: idx + 2, row: 1 })),
+          ...ordered.slice(4, 8).map((g, idx) => ({ g, col: idx + 2, row: 2 }))
+        ];
+
+        const cpuRaw = data.cpu_pct ?? data.cpu;
+        const ramRaw = data.ram_pct ?? data.ram ?? data.mem_pct;
+
+        document.getElementById('top-right').textContent = `${runningCount}/${allGuests.length} UP`;
+        document.getElementById('bottom-left').textContent = `JSON UPDATED: ${updatedText}`;
+
+        const existingHero = boardEl.querySelector('.hero');
+        const existingTiles = new Map(
+          [...boardEl.querySelectorAll('.tile[data-guest-id]')].map(el => [String(el.getAttribute('data-guest-id')), el])
+        );
+        const expectedIds = new Set(positioned.map(({ g }) => String(g.id)));
+        const hasExactTiles =
+          existingHero &&
+          existingTiles.size === positioned.length &&
+          positioned.every(({ g }) => existingTiles.has(String(g.id))) &&
+          [...existingTiles.keys()].every(id => expectedIds.has(id));
+
+        if (!hasExactTiles) {
+          boardEl.innerHTML =
+            buildHeroHtml(hostName, cpuRaw, ramRaw) +
+            positioned.map(({ g, col, row }) => renderTile(g, `style="grid-column: ${col}; grid-row: ${row};"`)).join('');
+          return;
+        }
+
+        const heroTitleEl = existingHero.querySelector('.hero-title');
+        if (heroTitleEl) heroTitleEl.textContent = hostName;
+        applyMeterState(existingHero.querySelector('[data-hero-metric="cpu"] .tile-usage-col'), 'CPU', cpuRaw);
+        applyMeterState(existingHero.querySelector('[data-hero-metric="ram"] .tile-usage-col'), 'RAM', ramRaw);
+
+        for (const { g, col, row } of positioned) {
+          const tileEl = existingTiles.get(String(g.id));
+          updateTileInPlace(tileEl, g, col, row);
+        }
+      } catch (err) {
+        boardEl.innerHTML = `
+          <section class="hero">
+            <div class="hero-title">pve-node-01</div>
+            <div class="hero-sub">Err: ${err.message}</div>
+          </section>
+        `;
+      }
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    updateUI();
+    setInterval(updateUI, 5000);
+  </script>
+</body>
+</html>
