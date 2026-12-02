@@ -1,6 +1,6 @@
 # proxmox pi dashboard
 
-<img width="4027" height="1835" alt="dashboard" src="https://github.com/user-attachments/assets/20d175ab-ad3a-49b2-897a-b8cf1a1f229b" />
+<img width="4030" height="1900" alt="dashboard" src="https://github.com/user-attachments/assets/a444481c-d356-4a60-8086-42e1a2a3b341" />
 
 a lightweight status dashboard for monitoring my proxmox host and its vms/lxc container services, displayed on a geeekpi 2u rack monitor and powered by a raspberry pi 5 running piOS.
 
